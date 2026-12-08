@@ -2583,10 +2583,11 @@ const track = $('track'), pics = [...track.children], N = pics.length;
 // 無限循環：最後一張的分身放最前面、第一張的分身接在最後；真正的照片從第 2 格開始（手指滑到分身停下時，悄悄跳回對應的真照片）
 if (N > 1){
   const mk = p => { const c = p.cloneNode(true); c.alt = ''; c.setAttribute('aria-hidden', 'true'); return c; };
-  track.prepend(mk(pics[N-1])); track.append(mk(pics[0]));
+  // Boyu 12/08：手機連續快速往右滑會滑到底卡住 → 前後各接一整組分身（共 3 組），停下來就悄悄回到中間那組
+  track.prepend(...pics.map(mk)); track.append(...pics.map(mk));
 }
 const picW = () => track.clientWidth;
-const OFF = N > 1 ? 1 : 0;
+const OFF = N > 1 ? N : 0;
 const picIdx = () => ((Math.round(track.scrollLeft / picW()) - OFF) % N + N) % N;
 // 一開始（或商品頁被藏起來又打開、捲動位置歸零時）停在真正的第一張，不是最前面的分身
 let lastScroll = 0;
@@ -2614,16 +2615,17 @@ function syncPics(){
 // 手機用手指滑：滑到最前面或最後面的分身、停下來之後，跳回對應的真照片，就可以一直往同一個方向滑
 let touching = false, settleT = 0;
 track.addEventListener('touchstart', ()=>{ touching = true; }, { passive:true });
-track.addEventListener('touchend', ()=>{ touching = false; }, { passive:true });
+const settle = () => {
+  if (touching || drag || picAnim || N < 2) return;
+  const w = picW(), at = track.scrollLeft / w;
+  if (Math.abs(at - Math.round(at)) > .02) return;   // 還沒停在某一張上
+  const k = Math.round(at);
+  if (k < OFF || k >= OFF + N){ track.style.scrollSnapType = 'none'; track.scrollLeft = (k < OFF ? k + N : k - N) * w; track.style.scrollSnapType = ''; }
+};
+track.addEventListener('touchend', ()=>{ touching = false; clearTimeout(settleT); settleT = setTimeout(settle, 150); }, { passive:true });
 track.addEventListener('scroll', ()=>{
   lastScroll = Date.now(); clearTimeout(settleT);
-  settleT = setTimeout(()=>{
-    if (touching || drag || N < 2) return;
-    const w = picW(), at = track.scrollLeft / w;
-    if (Math.abs(at - Math.round(at)) > .02) return;   // 還沒停在某一張上
-    const k = Math.round(at);
-    if (k === 0 || k === N + 1){ track.style.scrollSnapType = 'none'; track.scrollLeft = (k === 0 ? N : 1) * w; track.style.scrollSnapType = ''; }
-  }, 120);
+  settleT = setTimeout(settle, 120);
 }, { passive:true });
 track.addEventListener('scroll', ()=>requestAnimationFrame(syncPics), { passive:true });
 $('nextPic').onclick = ()=>{ goPic(picIdx()+1); holdAuto(); };
@@ -2644,7 +2646,7 @@ track.addEventListener('pointermove', e=>{
   const span = N * picW();
   let x = drag.left - (e.clientX - drag.x);
   if (x < 0){ drag.left += span; x += span; }            // 拖到最前面的分身之外：接回後段，一樣無縫
-  if (x > span + picW()){ drag.left -= span; x -= span; }
+  if (x > span + OFF * picW()){ drag.left -= span; x -= span; }
   track.scrollLeft = x;
 });
 const endDrag = e=>{

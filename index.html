@@ -1343,6 +1343,7 @@ html,body{overflow-anchor:none}
   #coSum .total .ntd{font-size:20.16px}
   #coSum .total .ntd .cur{font-size:15.84px}
 }
+.stockbox.no-bar .bar,.stockbox.no-bar .left{display:none!important}
 </style>
 </head>
 <body>
@@ -1715,7 +1716,7 @@ function renderProduct(){
   $('statusPill').innerHTML = sold ? '已售完' : m==='early' ? `早鳥限量 ${sf(60)}<span class="p-dk"> </span>組<span class="p-dk"><span class="c-dk">，</span><i class="c-mb">|</i>活動倒數 <span class="sf" id="countdown"></span></span>` : `限量 ${sf(STOCK)} 組，售完為止`;
   $('price').innerHTML = '<span class="c-dk">NT$ </span><span class="c-mb">NTD. </span>' + unit;
   $('was').hidden = m!=='early';
-  $('earlyLeft').dataset.n = pad2(left); $('earlyLeft').dataset.all = all; $('allN').textContent = '/' + all; $('msDate').hidden = m!=='early';
+  $('earlyLeft').dataset.n = pad2(left); $('earlyLeft').dataset.all = all; $('allN').textContent = '/' + all; $('msDate').hidden = m!=='early'; document.querySelector('.stockbox').classList.toggle('no-bar', m!=='early');   // Boyu 12/15：早鳥結束後只留「限量 150 組，售完為止」，不顯示進度條和剩餘數
   if (!numRolling) setNum(pad2(left));
   const eb = $('earlyBar'); eb.dataset.w = Math.min(1, left/all)*100 + '%';   // 血條＝剩餘數量
   if (eb.classList.contains('run')) eb.style.width = eb.dataset.w;
